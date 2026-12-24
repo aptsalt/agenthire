@@ -18,15 +18,15 @@ const FEATURES = [
     icon: Brain,
     title: "Profile Analysis",
     description:
-      "AI agent deeply analyzes your skills, experience, and career trajectory to build a comprehensive profile.",
+      "Reads your request and profile and summarizes skills, strengths and areas to grow.",
     color: "text-accent-purple",
     bgColor: "bg-accent-purple/10",
   },
   {
     icon: Search,
-    title: "Market Research",
+    title: "Role Research",
     description:
-      "Autonomous agent scans job markets, identifies trends, and finds opportunities matching your profile.",
+      "Suggests roles that fit your profile. The listings are written by the model; no job board is queried.",
     color: "text-accent-cyan",
     bgColor: "bg-accent-cyan/10",
   },
@@ -34,7 +34,7 @@ const FEATURES = [
     icon: Target,
     title: "Match Scoring",
     description:
-      "Precision matching algorithm scores jobs against your profile with detailed gap analysis.",
+      "The model scores those roles against your profile and lists skill gaps.",
     color: "text-accent-green",
     bgColor: "bg-accent-green/10",
   },
@@ -42,7 +42,7 @@ const FEATURES = [
     icon: FileText,
     title: "Resume Tailoring",
     description:
-      "Automatically tailors your resume for each target role, highlighting relevant experience.",
+      "Suggests how to tailor your resume to a target role, highlighting relevant experience.",
     color: "text-accent-blue",
     bgColor: "bg-accent-blue/10",
   },
@@ -50,25 +50,25 @@ const FEATURES = [
     icon: MessageSquare,
     title: "Interview Coaching",
     description:
-      "AI coach prepares you with role-specific questions, behavioral scenarios, and technical drills.",
+      "Generates role-specific interview questions, each with a tip for answering.",
     color: "text-accent-orange",
     bgColor: "bg-accent-orange/10",
   },
   {
     icon: Zap,
-    title: "Orchestrated Agents",
+    title: "Fixed Pipeline",
     description:
-      "Six specialized agents coordinate through a LangGraph orchestrator to deliver end-to-end career support.",
+      "The web app runs five Ollama calls in a fixed order, passing each result to the next.",
     color: "text-accent-red",
     bgColor: "bg-accent-red/10",
   },
 ] as const;
 
 const STATS = [
-  { value: "6", label: "AI Agents" },
-  { value: "100%", label: "Transparent" },
-  { value: "<2s", label: "First Response" },
-  { value: "24/7", label: "Available" },
+  { value: "5", label: "Pipeline Agents" },
+  { value: "6", label: "MCP Servers" },
+  { value: "SSE", label: "Streaming" },
+  { value: "Ollama", label: "Web App Inference" },
 ] as const;
 
 export default function LandingPage() {
@@ -105,7 +105,7 @@ export default function LandingPage() {
         <div className="mx-auto max-w-4xl text-center">
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-border-primary bg-bg-secondary px-4 py-1.5 text-sm text-text-secondary">
             <Zap className="h-4 w-4 text-accent-orange" />
-            Powered by 6 autonomous AI agents
+            Five AI agents in one pipeline
           </div>
 
           <h1 className="mb-6 text-5xl font-bold leading-tight tracking-tight text-text-primary sm:text-6xl lg:text-7xl">
@@ -114,9 +114,9 @@ export default function LandingPage() {
           </h1>
 
           <p className="mx-auto mb-10 max-w-2xl text-lg text-text-secondary sm:text-xl">
-            A multi-agent AI system that analyzes your profile, researches
-            markets, matches jobs, tailors resumes, and coaches you for
-            interviews. All orchestrated, all transparent.
+            A multi-agent AI app that analyzes your profile, suggests roles,
+            scores matches, tailors your resume and prepares you for
+            interviews, one step after another.
           </p>
 
           <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
@@ -154,11 +154,11 @@ export default function LandingPage() {
         <div className="mx-auto max-w-7xl">
           <div className="mb-16 text-center">
             <h2 className="mb-4 text-3xl font-bold text-text-primary sm:text-4xl">
-              Six Agents, One Mission
+              Five Agents, One Pipeline
             </h2>
             <p className="mx-auto max-w-2xl text-text-secondary">
-              Each agent specializes in a critical phase of your career journey,
-              working together through an intelligent orchestration layer.
+              Each agent handles one phase of the job search and builds on the
+              output of the ones before it.
             </p>
           </div>
 
@@ -193,9 +193,8 @@ export default function LandingPage() {
               Built for Transparency
             </h2>
             <p className="mx-auto max-w-2xl text-text-secondary">
-              Watch every agent think, decide, and act in real-time. Full
-              observability into the AI pipeline with human-in-the-loop
-              checkpoints.
+              Watch each agent's status and output as the pipeline runs, with
+              token and timing figures for each model reply.
             </p>
           </div>
 
@@ -203,21 +202,21 @@ export default function LandingPage() {
             <div className="rounded-xl border border-border-primary bg-bg-card p-6">
               <Shield className="mb-3 h-6 w-6 text-accent-green" />
               <h3 className="mb-2 font-semibold text-text-primary">
-                Human-in-the-Loop
+                Approval Pause
               </h3>
               <p className="text-sm text-text-secondary">
-                Approve critical decisions before agents act. You stay in control
-                at every checkpoint.
+                The separate LangGraph orchestrator can pause for human approval.
+                The web app pipeline runs straight through.
               </p>
             </div>
             <div className="rounded-xl border border-border-primary bg-bg-card p-6">
               <BarChart3 className="mb-3 h-6 w-6 text-accent-blue" />
               <h3 className="mb-2 font-semibold text-text-primary">
-                Full Observability
+                Run Stats
               </h3>
               <p className="text-sm text-text-secondary">
-                Token usage, latency, agent traces, and quality metrics. Track
-                everything through OpenTelemetry.
+                Token counts and timing for each live reply in the chat. The
+                LangGraph orchestrator adds OpenTelemetry spans.
               </p>
             </div>
             <div className="rounded-xl border border-border-primary bg-bg-card p-6">
@@ -226,8 +225,8 @@ export default function LandingPage() {
                 Real-time Streaming
               </h3>
               <p className="text-sm text-text-secondary">
-                SSE-powered event stream shows agent reasoning as it happens. No
-                black boxes.
+                A Server-Sent Events stream delivers each agent's status and
+                reply as the pipeline runs.
               </p>
             </div>
           </div>
@@ -241,8 +240,7 @@ export default function LandingPage() {
             Ready to Transform Your Job Search?
           </h2>
           <p className="mb-8 text-text-secondary">
-            Let six AI agents work together to find your perfect role. Start in
-            seconds.
+            Run five agents over your profile, from analysis to interview prep.
           </p>
           <Link
             href="/dashboard"
@@ -266,7 +264,7 @@ export default function LandingPage() {
             </span>
           </div>
           <p className="text-sm text-text-muted">
-            Built with LangGraph, Next.js, and Supabase
+            Built with Next.js, Ollama, LangGraph and MCP
           </p>
         </div>
       </footer>

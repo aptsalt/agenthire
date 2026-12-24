@@ -1,3 +1,4 @@
+import { interrupt } from "@langchain/langgraph";
 import type { AgentName, AgentEvent, AgentStatus } from "@agenthire/shared";
 import { callLLM, getDefaultConfig } from "@agenthire/shared";
 import { withAgentSpan, recordTokenUsage, createAgentLogger } from "@agenthire/observability";
@@ -45,7 +46,8 @@ If you need human approval, respond with "HUMAN_APPROVAL".
 Consider what has already been completed: ${state.completedSteps.join(", ") || "nothing yet"}
 Current profile: ${state.profile ? "loaded" : "not loaded"}
 Jobs found: ${state.jobs.length}
-Matches scored: ${state.matches.length}`,
+Matches scored: ${state.matches.length}
+Human approval: ${state.humanApprovalResponse ?? "not requested"}`,
       messages: [{ role: "user", content: state.userMessage }],
       config,
     });
@@ -246,10 +248,19 @@ and provide actionable improvement suggestions. Tailor coaching to the specific 
   });
 }
 
-export async function humanApprovalNode(_state: GraphStateType): Promise<Partial<GraphStateType>> {
+export async function humanApprovalNode(state: GraphStateType): Promise<Partial<GraphStateType>> {
+  // Pauses the run here; the value passed to `Command({ resume })` comes back as `decision`.
+  const decision: unknown = interrupt({
+    request: "human-approval",
+    userMessage: state.userMessage,
+    completedSteps: state.completedSteps,
+  });
+  const response = decision === "approved" ? "approved" : "rejected";
+
   return {
-    humanApprovalNeeded: true,
-    events: [createEvent("orchestrator", "human-request", "Awaiting human decision")],
-    agentStatuses: { orchestrator: "waiting-for-human" } as PartialStatuses as Record<AgentName, AgentStatus>,
+    humanApprovalNeeded: false,
+    humanApprovalResponse: response,
+    events: [createEvent("orchestrator", "message", `Human approval: ${response}`)],
+    agentStatuses: { orchestrator: "idle" } as PartialStatuses as Record<AgentName, AgentStatus>,
   };
 }

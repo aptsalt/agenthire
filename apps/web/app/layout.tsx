@@ -11,7 +11,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "AgentHire - AI-Powered Career Platform",
   description:
-    "Multi-agent AI system that analyzes profiles, researches markets, matches jobs, tailors resumes, and coaches interviews.",
+    "Five-agent pipeline that analyzes a profile, suggests roles, scores matches, tailors a resume and prepares interview questions.",
   keywords: ["AI", "career", "agents", "job matching", "resume", "interview"],
 };
 

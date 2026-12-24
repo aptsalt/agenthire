@@ -1,6 +1,6 @@
 # API Documentation
 
-AgentHire exposes a single API endpoint that orchestrates the 5-agent pipeline and streams results via Server-Sent Events (SSE).
+The web app has two API routes: `POST /api/orchestrate`, which runs the five-agent pipeline and streams results via Server-Sent Events (SSE), and `POST /api/parse-resume`, which turns resume text into a structured profile. Both call Ollama.
 
 ---
 
@@ -143,7 +143,7 @@ Each agent emits 3-4 events: `status-change(thinking)`, `thought`, `status-chang
 
 ## Inference Metadata
 
-Every `agent:message` event includes inference stats in `metadata`:
+Agent `message` events from the live pipeline include inference stats in `metadata` (the demo simulation sends none). The numbers in the examples on this page are illustrative, not benchmarks:
 
 ```json
 {
@@ -316,6 +316,12 @@ This is resilient to LLMs that wrap JSON in markdown or add preamble text.
 
 ---
 
+## POST /api/parse-resume
+
+Body: `{ "text": "..." }`, up to 512,000 characters. Returns the parsed profile. Errors: 400 missing or oversized text, 422 the reply could not be parsed, 502 Ollama returned an error, 503 Ollama is not running.
+
+---
+
 ## LLM Configuration
 
 ### Ollama (Default)
@@ -359,7 +365,7 @@ JSON agents use `num_predict: 2048` for larger structured outputs.
 
 ## Demo Simulation
 
-When the API is unreachable (Ollama not running, network error), the frontend falls back to `runDemoSimulation()` which:
+When the request to the API route fails (static build, network error), the frontend falls back to `runDemoSimulation()`, which:
 
 1. Yields the same event types as the real pipeline
 2. Includes realistic timing delays between events

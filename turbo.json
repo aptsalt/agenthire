@@ -19,7 +19,8 @@
     },
     "eval": {
       "dependsOn": ["build"],
-      "outputs": ["eval-results/**"]
+      "passThroughEnv": ["ANTHROPIC_API_KEY"],
+      "cache": false
     }
   }
 }

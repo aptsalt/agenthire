@@ -1,4 +1,4 @@
-import { StateGraph, END, START } from "@langchain/langgraph";
+import { StateGraph, END, START, MemorySaver, type BaseCheckpointSaver } from "@langchain/langgraph";
 import { GraphState, type GraphStateType } from "./state.js";
 import {
   routerNode,
@@ -42,7 +42,12 @@ function routeAfterHumanApproval(state: GraphStateType): string {
   return "router";
 }
 
-export function createAgentGraph() {
+/**
+ * Invoke with `{ configurable: { thread_id } }`, one id per request. When the router asks for
+ * human approval the run pauses; resume the same thread with
+ * `new Command({ resume: "approved" })` (any other value rejects and ends the run).
+ */
+export function createAgentGraph(checkpointer: BaseCheckpointSaver = new MemorySaver()) {
   const graph = new StateGraph(GraphState)
     .addNode("router", routerNode)
     .addNode("profile_analyst", profileAnalystNode)
@@ -86,5 +91,5 @@ export function createAgentGraph() {
       [END]: END,
     });
 
-  return graph.compile();
+  return graph.compile({ checkpointer });
 }

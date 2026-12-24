@@ -8,14 +8,14 @@ Complete reference for the AgentHire Next.js frontend — store shape, component
 
 | Dependency | Version | Purpose |
 |-----------|---------|---------|
-| Next.js | 15 | App Router, API routes, SSR |
+| Next.js | 16 | App Router, API routes, SSR |
 | React | 19 | UI framework |
 | Tailwind CSS | 4 | Utility-first styling with `@theme` tokens |
 | Zustand | 5 | State management with persist middleware |
-| React Flow | 12 (`@xyflow/react`) | Agent orchestration graph visualization |
-| Lucide React | 0.468 | Icon library |
-| Zod | 3.23 | Runtime validation |
-| Supabase JS | 2.47 | Database client |
+| React Flow | 13 (`@xyflow/react`) | Agent orchestration graph visualization |
+| Lucide React | 1 | Icon library |
+| Zod | 4 | Runtime validation |
+| Supabase JS | 2 | Client stub only, not used by any page |
 
 ---
 
@@ -65,7 +65,7 @@ persist(storeCreator, {
 })
 ```
 
-Estimated localStorage usage: ~30KB per session, ~300KB max for 10 sessions.
+At most 10 chat sessions are kept.
 
 ### Custom Types
 
@@ -233,7 +233,7 @@ Displays the user profile with:
 
 **Behavior:**
 - Displays `ProfileCard` component with full profile data
-- Profile strength sidebar with completeness, coverage, ATS scores
+- Profile strength sidebar with completeness, coverage and ATS figures (fixed example values, not computed)
 
 ### Architecture (`dashboard/architecture/page.tsx`)
 
@@ -410,7 +410,7 @@ Applied to agent cards when active:
 
 ## Demo Simulation (`lib/demo-simulation.ts`)
 
-Provides a fallback when Ollama is unavailable. Exports:
+Provides a fallback when the API request fails (for example on the static demo). Exports:
 
 ```typescript
 async function* runDemoSimulation(userMessage: string): AsyncGenerator<{
@@ -428,9 +428,8 @@ async function* runDemoSimulation(userMessage: string): AsyncGenerator<{
    - Market researcher: jobs from `DEMO_JOBS`
    - Match scorer: matches from `DEMO_MATCHES` + `DEMO_JOBS`
    - Interview coach: 3 hardcoded topics with 3 questions each
-5. Includes inference metadata (model name, token counts, duration, tok/s)
-6. Final orchestrator message includes pipeline summary stats
-7. Cancellable via `cancelledRef` (checked between yields)
+5. Sends no inference stats, since no model runs
+6. Cancellable via `cancelledRef` (checked between yields)
 
 ### Demo Data Source
 
@@ -440,14 +439,14 @@ The demo uses `DEMO_JOBS`, `DEMO_MATCHES`, and `DEMO_PROFILE` from `@agenthire/s
 
 ## File Reference
 
-| File | Lines | Responsibility |
-|------|-------|---------------|
-| `lib/store.ts` | ~240 | Zustand store, types, persist, actions |
-| `components/chat/chat-panel.tsx` | ~730 | Chat UI, SSE handling, structured dispatch, session picker |
-| `lib/demo-simulation.ts` | ~380 | Demo fallback with structured data |
-| `app/api/orchestrate/route.ts` | ~450 | SSE endpoint, Ollama calls, JSON extraction |
-| `app/(dashboard)/dashboard/page.tsx` | ~365 | Dashboard layout, agent cards, graph, activity |
-| `app/(dashboard)/dashboard/jobs/page.tsx` | ~250 | Job listing from store |
-| `app/(dashboard)/dashboard/matches/page.tsx` | ~350 | Match scores from store |
-| `app/(dashboard)/dashboard/interview-prep/page.tsx` | ~280 | Interview prep from store |
-| `app/globals.css` | ~200 | Design tokens, animations, React Flow styles |
+| File | Responsibility |
+|------|---------------|
+| `lib/store.ts` | Zustand store, types, persist, actions |
+| `components/chat/chat-panel.tsx` | Chat UI, SSE handling, structured dispatch, session picker |
+| `lib/demo-simulation.ts` | Demo fallback with structured data |
+| `app/api/orchestrate/route.ts` | SSE endpoint, Ollama calls, JSON extraction |
+| `app/(dashboard)/dashboard/page.tsx` | Dashboard layout, agent cards, graph, activity |
+| `app/(dashboard)/dashboard/jobs/page.tsx` | Job listing from store |
+| `app/(dashboard)/dashboard/matches/page.tsx` | Match scores from store |
+| `app/(dashboard)/dashboard/interview-prep/page.tsx` | Interview prep from store |
+| `app/globals.css` | Design tokens, animations, React Flow styles |

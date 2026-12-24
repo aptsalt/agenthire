@@ -90,7 +90,6 @@ function buildSimulationSteps(userMessage: string): SimulationStep[] {
       "profile-analyst",
       "message",
       "Profile analyzed. Key strengths: Expert TypeScript & React (6yr), strong Node.js & Python backend skills, proven technical leadership. Areas for growth: Distributed systems depth, dedicated ML infrastructure experience.",
-      { model: "qwen2.5-coder:14b", inputTokens: 142, outputTokens: 87, durationMs: 2340, tokensPerSecond: 37.2 },
     ),
     statusUpdate: { agent: "profile-analyst", status: "complete" },
   });
@@ -112,7 +111,7 @@ function buildSimulationSteps(userMessage: string): SimulationStep[] {
     event: makeEvent(
       "market-researcher",
       "thought",
-      "Scanning job market for full-stack and AI platform roles in San Francisco Bay Area. Filtering by salary range $180K-$400K...",
+      "Selecting sample full-stack and AI platform roles for this profile...",
     ),
     statusUpdate: { agent: "market-researcher", status: "executing" },
   });
@@ -142,11 +141,6 @@ function buildSimulationSteps(userMessage: string): SimulationStep[] {
       "message",
       "Found 3 high-quality matches: Staff Engineer at Anthropic ($250-400K), Senior Frontend at Stripe ($200-320K, remote), Full-Stack Growth at Vercel ($180-280K, remote). Market is strong for your profile.",
       {
-        model: "qwen2.5-coder:14b",
-        inputTokens: 256,
-        outputTokens: 104,
-        durationMs: 2810,
-        tokensPerSecond: 36.8,
         structuredData: jobsStructuredData,
       },
     ),
@@ -170,7 +164,7 @@ function buildSimulationSteps(userMessage: string): SimulationStep[] {
     event: makeEvent(
       "match-scorer",
       "thought",
-      "Computing match scores using weighted algorithm: Skills (35%), Experience (30%), Education (15%), Culture Fit (20%). Cross-referencing profile with job requirements...",
+      "Comparing the profile with each role's requirements across skills, experience, education and culture fit...",
     ),
     statusUpdate: { agent: "match-scorer", status: "executing" },
   });
@@ -201,11 +195,6 @@ function buildSimulationSteps(userMessage: string): SimulationStep[] {
       "message",
       "Scoring complete. Top match: Stripe Senior Frontend (92%) — your React/TS expertise exceeds requirements. Vercel Growth (88%) — strong full-stack alignment. Anthropic Staff (78%) — great potential but needs more distributed systems depth.",
       {
-        model: "qwen2.5-coder:14b",
-        inputTokens: 384,
-        outputTokens: 118,
-        durationMs: 3120,
-        tokensPerSecond: 38.1,
         structuredData: matchesStructuredData,
       },
     ),
@@ -239,8 +228,7 @@ function buildSimulationSteps(userMessage: string): SimulationStep[] {
     event: makeEvent(
       "resume-tailor",
       "message",
-      "Resume tailored for Stripe. Key optimizations: Highlighted real-time dashboard experience (maps to Stripe Dashboard), emphasized component library creation (design systems), added performance metrics. ATS keyword match improved from 72% to 91%.",
-      { model: "qwen2.5-coder:14b", inputTokens: 412, outputTokens: 132, durationMs: 3480, tokensPerSecond: 37.9 },
+      "Resume tailored for Stripe. Key optimizations: Highlighted real-time dashboard experience (maps to Stripe Dashboard), emphasized component library creation (design systems), added performance metrics.",
     ),
     statusUpdate: { agent: "resume-tailor", status: "complete" },
   });
@@ -338,11 +326,6 @@ function buildSimulationSteps(userMessage: string): SimulationStep[] {
       "message",
       "Interview prep ready. Top 3 areas to prepare: (1) System design — real-time payment dashboard at scale, (2) React performance — component rendering optimization, virtual lists, (3) Behavioral — leading cross-functional projects. I've created practice topics in Interview Prep.",
       {
-        model: "qwen2.5-coder:14b",
-        inputTokens: 468,
-        outputTokens: 145,
-        durationMs: 3890,
-        tokensPerSecond: 37.5,
         structuredData: interviewStructuredData,
       },
     ),
@@ -355,8 +338,7 @@ function buildSimulationSteps(userMessage: string): SimulationStep[] {
     event: makeEvent(
       "orchestrator",
       "message",
-      "Pipeline complete! Here's your summary:\n\n• Profile analyzed — strong full-stack with AI interest\n• 3 jobs matched — Stripe (92%), Vercel (88%), Anthropic (78%)\n• Resume tailored for Stripe — ATS score 91%\n• Interview prep ready — 3 topics, 9 questions\n\nCheck the Matches and Interview Prep tabs for detailed results.",
-      { pipelineSummary: true, totalInputTokens: 1662, totalOutputTokens: 586, totalDurationMs: 15640, agentCount: 5 },
+      "Pipeline complete! Here's your summary:\n\n• Profile analyzed — strong full-stack with AI interest\n• 3 jobs matched — Stripe (92%), Vercel (88%), Anthropic (78%)\n• Resume tailored for Stripe\n• Interview prep ready — 3 topics, 9 questions\n\nCheck the Matches and Interview Prep tabs for detailed results.",
     ),
     statusUpdate: { agent: "orchestrator", status: "complete" },
   });

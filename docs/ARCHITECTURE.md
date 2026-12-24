@@ -1,58 +1,38 @@
 # Architecture
 
-Detailed system architecture for AgentHire — a multi-agent AI platform for job search automation.
+Detailed system architecture for AgentHire, a multi-agent app for job search tasks.
+
+The repo holds three separate ways of running the agents. The web app runs five Ollama calls in a fixed order. The MCP servers call Claude. The LangGraph graph is a separate orchestrator that no app calls. This page describes the web app unless a section says otherwise.
 
 ---
 
 ## System Overview
 
 ```
-                                 +-----------------------+
-                                 |    Next.js Frontend   |
-                                 |    (App Router)       |
-                                 +-----------+-----------+
-                                             |
-                               POST /api/orchestrate
-                                             |
-                                             v
-                                 +-----------+-----------+
-                                 |   SSE Streaming API   |
-                                 |   (route.ts)          |
-                                 +-----------+-----------+
-                                             |
-                          +------------------+------------------+
-                          |                  |                  |
-                          v                  v                  v
-                  +-------+------+   +------+-------+   +------+-------+
-                  |   Ollama     |   | Anthropic    |   | Demo         |
-                  |   (Local)    |   | Claude (API) |   | Simulation   |
-                  +--------------+   +--------------+   +--------------+
+Next.js frontend (App Router)
+      |
+      |  POST /api/orchestrate
+      v
+SSE route (route.ts): five Ollama calls in a fixed order
+      |
+      |  SSE events            (if the request itself fails: client-side demo simulation)
+      v
+Zustand store (persist middleware)
+      |
+      +--> Jobs page, Matches page, Interview Prep page
 
-                                             |
-                               SSE events streamed back
-                                             |
-                                             v
-                                 +-----------+-----------+
-                                 |   Zustand Store       |
-                                 |   (persist middleware) |
-                                 +-----------+-----------+
-                                             |
-                          +------------------+------------------+
-                          |                  |                  |
-                          v                  v                  v
-                   +------+------+   +------+------+   +------+------+
-                   |  Jobs Page  |   | Matches     |   | Interview   |
-                   |             |   | Page        |   | Prep Page   |
-                   +-------------+   +-------------+   +-------------+
+Not used by the web app:
+  packages/orchestrator   LangGraph graph (Ollama by default, Anthropic if LLM_PROVIDER=anthropic)
+  packages/mcp-servers    stdio MCP servers (the five agent servers call the Anthropic API)
 ```
 
 ---
 
 ## Package Responsibilities
 
-### `apps/web` — Next.js 15 Frontend
+### `apps/web` — Next.js 16 Frontend
 
-The only deployable application. Handles all user interaction, LLM orchestration, and data presentation.
+The only application. Handles user interaction, the five-step pipeline and data presentation.
 
 | Directory | Responsibility |
 |-----------|---------------|
@@ -62,12 +42,12 @@ The only deployable application. Handles all user interaction, LLM orchestration
 | `components/agent-flow/agent-graph.tsx` | React Flow visualization of agent orchestration |
 | `components/profile/profile-card.tsx` | Profile display with skills and experience |
 | `lib/store.ts` | Zustand store with persist middleware — single source of truth for all state |
-| `lib/demo-simulation.ts` | Fallback simulation when Ollama is unavailable |
-| `lib/supabase.ts` | Supabase client initialization |
+| `lib/demo-simulation.ts` | Simulation used when the API request fails (static demo) |
+| `lib/supabase.ts` | Supabase client stub (not used by any page or route) |
 
 ### `packages/shared` — Shared Types and Utilities
 
-Foundation package used by all others. No runtime dependencies beyond Zod.
+Foundation package used by the other packages. Its only runtime dependency is Zod.
 
 | File | Exports |
 |------|---------|
@@ -75,13 +55,13 @@ Foundation package used by all others. No runtime dependencies beyond Zod.
 | `schemas/profile.ts` | `Profile`, `Skill`, `Experience`, `Education` types |
 | `schemas/job.ts` | `Job` type with full job posting schema |
 | `schemas/match.ts` | `MatchScore`, `SkillGap` types |
-| `llm-client.ts` | Unified `callLLM()` function — routes to Ollama or Anthropic |
-| `mcp-base.ts` | `BaseMcpAgent` abstract class for building MCP servers |
+| `llm-client.ts` | `callLLM()`: routes to Ollama or Anthropic (used by the graph, MCP servers and evals) |
+| `mcp-base.ts` | `BaseMcpAgent` abstract class (the current servers do not extend it) |
 | `demo/sample-data.ts` | `DEMO_PROFILE`, `DEMO_JOBS`, `DEMO_MATCHES` sample data |
 
 ### `packages/orchestrator` — LangGraph Orchestrator
 
-Defines the agent state graph for sequential agent execution.
+Defines the agent state graph. A router node asks the model which agent runs next. If it asks for human approval, the graph pauses with `interrupt()`; resume the same `thread_id` with `new Command({ resume: "approved" })`, any other value rejects and ends the run. The default checkpointer is in memory, so a paused run does not survive a process restart.
 
 | File | Exports |
 |------|---------|
@@ -96,17 +76,20 @@ Defines the agent state graph for sequential agent execution.
 |------|---------|
 | `setup.ts` | OTel SDK initialization |
 | `tracer.ts` | Distributed tracing spans |
-| `metrics.ts` | Counters (`llm.requests`, `llm.tokens`) and histograms (`llm.latency`) |
+| `metrics.ts` | Counter and histogram definitions (`llm.*`, `agent.tool.*`); nothing records them yet |
 | `logger.ts` | Pino structured logging with agent-scoped loggers |
 
 ### `packages/evals` — Evaluation Framework
 
 | File | Purpose |
 |------|---------|
-| `src/runner.ts` | Loads fixtures, runs agents, collects scores |
+| `src/cli.ts` | `npm run eval`: loads the fixtures, runs the suites, writes `eval-results/` |
+| `src/runner.ts` | Runs test cases against Claude and collects scores |
 | `src/scorers.ts` | 5 scorer types: `llm-judge`, `heuristic`, `exact-match`, `regex`, `schema-validation` |
 | `fixtures/` | JSON test cases per agent |
-| `reporters/cli.ts` | CLI output formatting |
+| `reporters/cli.ts` | `npm run eval:report`: prints the saved results |
+
+`npm run eval` calls the Anthropic API, so it needs `ANTHROPIC_API_KEY` and is billed.
 
 ### `packages/mcp-servers/*` — MCP Agent Servers
 
@@ -114,12 +97,12 @@ Each MCP server is a standalone process communicating over stdio:
 
 | Server | Tools |
 |--------|-------|
-| `resume-parser` | `parse_resume`, `extract_skills`, `analyze_experience` |
-| `job-search` | `search_jobs`, `filter_jobs`, `get_job_details` |
+| `resume-parser` | `parse_resume`, `extract_skills`, `build_profile` |
+| `job-search` | `search_jobs`, `analyze_market_trends`, `get_salary_data` |
 | `match-scorer` | `score_match`, `identify_gaps`, `rank_jobs` |
 | `resume-tailor` | `tailor_resume`, `optimize_keywords`, `generate_summary` |
-| `interview-coach` | `generate_questions`, `evaluate_answer`, `provide_feedback` |
-| `project-tools` | Project management utilities |
+| `interview-coach` | `generate_questions`, `evaluate_answer`, `suggest_improvements` |
+| `project-tools` | `get_agent_status`, `get_project_structure`, `get_agent_tools`, `get_eval_fixtures`, `get_schema_info` |
 
 All servers use `@modelcontextprotocol/sdk` with `StdioServerTransport`, register tools via `ListToolsRequestSchema` / `CallToolRequestSchema`, and validate input with Zod.
 
@@ -168,7 +151,7 @@ All servers use `@modelcontextprotocol/sdk` with `StdioServerTransport`, registe
 
 ### Demo Mode Fallback
 
-When the `/api/orchestrate` fetch fails (Ollama down, network error):
+When the `/api/orchestrate` request itself fails (static build with no API, network error). If the route is up but Ollama is not, the stream carries an error and no simulation runs.
 
 ```
 1. ChatPanel catches fetch error
@@ -364,7 +347,7 @@ Agent status colors: `agent-idle`, `agent-thinking`, `agent-executing`, `agent-w
 - `test`: depends on `build`
 - `type-check`: depends on `^build`
 - `lint`: depends on `^build`
-- `eval`: depends on `build`
+- `eval`: depends on `build`, not cached, passes `ANTHROPIC_API_KEY` through
 
 ### TypeScript Configuration
 
@@ -380,11 +363,13 @@ const nextConfig: NextConfig = {
 };
 ```
 
-Turbopack enabled via `next dev --turbopack`.
+With `GITHUB_PAGES=true` the config switches to a static export under `/agenthire`.
 
 ---
 
 ## Database Schema (Supabase)
+
+The migration in `supabase/migrations/` is not connected to the app: nothing reads or writes these tables and no embeddings are generated.
 
 ### Tables
 
@@ -410,7 +395,8 @@ Turbopack enabled via `next dev --turbopack`.
 
 | Scenario | Behavior |
 |----------|----------|
-| Ollama unavailable | Fetch fails → demo simulation runs with same structured data |
+| Ollama unavailable (route running) | The stream reports an error in the chat |
+| API route unreachable | Demo simulation runs and fills the same pages with sample data |
 | JSON parse failure | `extractJSON()` returns null → full raw text shown in chat, no store update |
 | Partial JSON fields | `processStructuredData()` uses safe defaults (empty arrays, "mid" for experienceLevel, etc.) |
 | localStorage full | Zustand persist silently fails → state works in-memory but won't survive refresh |

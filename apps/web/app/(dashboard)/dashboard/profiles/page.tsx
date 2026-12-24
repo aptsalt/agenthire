@@ -72,9 +72,12 @@ export default function ProfilesPage() {
           {/* Sidebar Stats */}
           <div className="space-y-4">
             <div className="rounded-xl border border-border-primary bg-bg-card p-5">
-              <h3 className="mb-4 text-sm font-semibold text-text-primary">
+              <h3 className="mb-1 text-sm font-semibold text-text-primary">
                 Profile Strength
               </h3>
+              <p className="mb-4 text-xs text-text-muted">
+                Example figures, not computed from your profile.
+              </p>
               <div className="space-y-3">
                 <div>
                   <div className="mb-1 flex justify-between text-xs">
