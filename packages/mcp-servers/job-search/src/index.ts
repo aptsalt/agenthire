@@ -78,7 +78,7 @@ Always return valid JSON matching the exact schema requested. Do not include mar
 
 const LLM_CONFIG: LLMConfig = {
   provider: "anthropic",
-  model: "claude-sonnet-4-20250514",
+  model: "claude-sonnet-5-6",
   temperature: 0.3,
   maxTokens: 4096,
   enablePromptCaching: true,
