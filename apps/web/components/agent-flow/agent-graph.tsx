@@ -246,6 +246,7 @@ export function AgentGraph() {
       nodeTypes={nodeTypes}
       defaultViewport={defaultViewport}
       fitView={false}
+      forceColorMode="dark"
       nodesDraggable={true}
       nodesConnectable={false}
       elementsSelectable={true}

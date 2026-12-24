@@ -262,7 +262,7 @@ export function ChatPanel() {
   } = useAppStore();
 
   const activeSession = chatSessions.find((s) => s.id === activeChatId);
-  const messages = activeSession?.messages ?? [];
+  const messages = useMemo(() => activeSession?.messages ?? [], [activeSession]);
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });

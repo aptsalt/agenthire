@@ -10,18 +10,19 @@
     "dev": "turbo dev",
     "build": "turbo build",
     "test": "turbo test",
-    "lint": "turbo lint",
+    "lint": "oxlint --deny-warnings",
     "type-check": "turbo type-check",
     "eval": "turbo eval",
-    "eval:report": "node packages/evals/reporters/cli.js"
+    "eval:report": "npm run eval:report -w @agenthire/evals"
   },
   "devDependencies": {
-    "turbo": "^2.4.0",
-    "typescript": "^5.7.0",
-    "@types/node": "^22.0.0"
+    "turbo": "^2.11.17",
+    "typescript": "^7.1.2",
+    "@types/node": "^26.6.12",
+    "oxlint": "^1.99.0"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.12.0"
   },
-  "packageManager": "npm@10.0.0"
+  "packageManager": "npm@11.21.3"
 }
