@@ -11,10 +11,6 @@ import {
   type MatchScore,
   type MatchRanking,
   type SkillGap,
-  type Profile,
-  type Job,
-  MatchScoreSchema,
-  SkillGapSchema,
   callAnthropicAPI,
 } from "@agenthire/shared";
 
@@ -183,7 +179,7 @@ async function callMatchLLM(userMessage: string): Promise<string> {
     messages: [{ role: "user", content: userMessage }],
     config: {
       provider: "anthropic",
-      model: "claude-sonnet-4-20250514",
+      model: "claude-sonnet-5-6",
       temperature: 0.2,
       maxTokens: 4096,
       enablePromptCaching: true,

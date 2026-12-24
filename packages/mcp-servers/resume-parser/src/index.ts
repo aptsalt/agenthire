@@ -43,7 +43,7 @@ const ExtractSkillsInputSchema = z.object({
 });
 
 const BuildProfileInputSchema = z.object({
-  parsedData: z.record(z.unknown()),
+  parsedData: z.record(z.string(), z.unknown()),
   userId: z.string().uuid("userId must be a valid UUID"),
 });
 
@@ -68,7 +68,7 @@ async function callLLMForParsing(userMessage: string): Promise<string> {
     messages: [{ role: "user", content: userMessage }],
     config: {
       provider: "anthropic",
-      model: "claude-sonnet-4-20250514",
+      model: "claude-sonnet-5-6",
       temperature: 0.2,
       maxTokens: 4096,
       enablePromptCaching: true,
@@ -209,7 +209,7 @@ Return ONLY the JSON array, no additional text.`;
     const parsed = JSON.parse(jsonStr) as unknown[];
     const validated = z.array(SkillSchema).parse(parsed);
     return JSON.stringify({ success: true, skills: validated });
-  } catch (_validationError) {
+  } catch {
     try {
       const rawParsed = JSON.parse(jsonStr) as unknown[];
       return JSON.stringify({
@@ -282,7 +282,7 @@ Return ONLY the JSON object, no additional text.`;
         warning: "Profile built but failed strict schema validation. Review fields manually.",
         validationErrors:
           validationError instanceof z.ZodError
-            ? validationError.errors.map((e) => ({
+            ? validationError.issues.map((e) => ({
                 path: e.path.join("."),
                 message: e.message,
               }))
@@ -358,7 +358,7 @@ export function createResumeParserServer(): Server {
     } catch (error) {
       const errorMessage =
         error instanceof z.ZodError
-          ? `Validation error: ${error.errors.map((e) => `${e.path.join(".")}: ${e.message}`).join(", ")}`
+          ? `Validation error: ${error.issues.map((e) => `${e.path.join(".")}: ${e.message}`).join(", ")}`
           : error instanceof Error
             ? error.message
             : "Unknown error occurred";

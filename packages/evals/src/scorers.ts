@@ -111,7 +111,7 @@ export function scoreSchemaValidation(
 
   try {
     const parsed = JSON.parse(output);
-    const schema = z.record(z.unknown());
+    const schema = z.record(z.string(), z.unknown());
     schema.parse(parsed);
 
     return {

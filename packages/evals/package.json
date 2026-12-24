@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
   "scripts": {
     "build": "tsc",
     "type-check": "tsc --noEmit",
@@ -14,11 +14,11 @@
   "dependencies": {
     "@agenthire/shared": "*",
     "@agenthire/observability": "*",
-    "zod": "^3.23.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "typescript": "^5.7.0",
-    "tsx": "^4.19.0",
-    "vitest": "^3.0.0"
+    "typescript": "^7.1.2",
+    "tsx": "^4.23.16",
+    "vitest": "^5.1.2"
   }
 }

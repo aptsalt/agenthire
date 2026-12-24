@@ -23,7 +23,7 @@ export const AgentEventSchema = z.object({
   agentName: AgentNameSchema,
   type: z.enum(["thought", "tool-call", "tool-result", "message", "error", "human-request", "status-change"]),
   content: z.string(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
   timestamp: z.string().datetime(),
 });
 
@@ -32,7 +32,7 @@ export const AgentMessageSchema = z.object({
   to: AgentNameSchema,
   content: z.string(),
   toolCall: z.string().optional(),
-  toolArgs: z.record(z.unknown()).optional(),
+  toolArgs: z.record(z.string(), z.unknown()).optional(),
   timestamp: z.string().datetime(),
 });
 
@@ -56,7 +56,7 @@ export const HumanApprovalRequestSchema = z.object({
     label: z.string(),
     value: z.string(),
   })),
-  context: z.record(z.unknown()),
+  context: z.record(z.string(), z.unknown()),
   status: z.enum(["pending", "approved", "rejected"]),
   response: z.string().optional(),
   createdAt: z.string().datetime(),

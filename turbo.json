@@ -17,9 +17,6 @@
     "type-check": {
       "dependsOn": ["^build"]
     },
-    "lint": {
-      "dependsOn": ["^build"]
-    },
     "eval": {
       "dependsOn": ["build"],
       "outputs": ["eval-results/**"]
