@@ -8,7 +8,8 @@
   "scripts": {
     "build": "tsc",
     "type-check": "tsc --noEmit",
-    "eval": "tsx src/runner.ts",
+    "test": "vitest run",
+    "eval": "tsx src/cli.ts",
     "eval:report": "tsx reporters/cli.ts"
   },
   "dependencies": {
