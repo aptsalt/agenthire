@@ -84,7 +84,7 @@ async function callLLM(userMessage: string): Promise<string> {
     messages: [{ role: "user", content: userMessage }],
     config: {
       provider: "anthropic",
-      model: "claude-sonnet-4-20250514",
+      model: "claude-sonnet-5-6",
       temperature: 0.4,
       maxTokens: 4096,
       enablePromptCaching: true,

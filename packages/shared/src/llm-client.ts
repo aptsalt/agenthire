@@ -16,7 +16,7 @@ export interface LLMStreamChunk {
 
 const DEFAULT_ANTHROPIC_CONFIG: LLMConfig = {
   provider: "anthropic",
-  model: "claude-sonnet-4-20250514",
+  model: "claude-sonnet-5-6",
   temperature: 0.3,
   maxTokens: 4096,
   enablePromptCaching: true,
@@ -51,8 +51,12 @@ export async function callAnthropicAPI(params: {
 
   const body: Record<string, unknown> = {
     model: params.config.model,
-    max_tokens: params.config.maxTokens,
-    temperature: params.config.temperature,
+    // Thinking is always on for current Claude models and counts toward max_tokens.
+    max_tokens: Math.max(params.config.maxTokens, 16000),
+    // Current Claude models reject sampling parameters; `temperature` in LLMConfig applies to Ollama only.
+    output_config: { effort: "medium" },
+    // On a safety-classifier decline, let the API re-run the request on its default fallback model.
+    fallbacks: "default",
     system: systemContent,
     messages: params.messages,
   };
@@ -72,7 +76,7 @@ export async function callAnthropicAPI(params: {
       "Content-Type": "application/json",
       "x-api-key": apiKey,
       "anthropic-version": "2023-06-01",
-      "anthropic-beta": "prompt-caching-2024-07-31",
+      "anthropic-beta": "server-side-fallback-2026-07-01",
     },
     body: JSON.stringify(body),
   });
@@ -84,6 +88,7 @@ export async function callAnthropicAPI(params: {
 
   const data = await response.json() as {
     content: Array<{ type: string; text?: string }>;
+    stop_reason: string | null;
     usage: {
       input_tokens: number;
       output_tokens: number;
@@ -92,6 +97,10 @@ export async function callAnthropicAPI(params: {
     };
     model: string;
   };
+
+  if (data.stop_reason === "refusal") {
+    throw new Error("Anthropic API declined this request (stop_reason: refusal)");
+  }
 
   const latencyMs = Date.now() - startTime;
   const textContent = data.content
@@ -105,7 +114,8 @@ export async function callAnthropicAPI(params: {
   const outputTokens = data.usage.output_tokens;
 
   const estimatedCost =
-    (inputTokens * 3 + outputTokens * 15 + cacheWriteTokens * 3.75 + cacheReadTokens * 0.3) / 1_000_000;
+    // Claude Sonnet 5.6, USD per million tokens: $2 input, $10 output, $2.50 5-minute cache write, $0.10 cache read.
+    (inputTokens * 2 + outputTokens * 10 + cacheWriteTokens * 2.5 + cacheReadTokens * 0.1) / 1_000_000;
 
   return {
     content: textContent,
