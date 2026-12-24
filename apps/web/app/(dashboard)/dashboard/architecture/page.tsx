@@ -14,7 +14,6 @@ import {
   Database,
   ArrowRight,
   ArrowDown,
-  Layers,
   Radio,
   Shield,
   GitBranch,
@@ -30,7 +29,7 @@ const MCP_SERVERS = [
     bg: "bg-accent-purple/10",
     border: "border-accent-purple/30",
     description: "Parses resumes into structured profiles with skills, experience, and education extraction",
-    tools: ["parse_resume", "extract_skills", "analyze_experience"],
+    tools: ["parse_resume", "extract_skills", "build_profile"],
     transport: "stdio",
   },
   {
@@ -40,8 +39,8 @@ const MCP_SERVERS = [
     color: "text-accent-cyan",
     bg: "bg-accent-cyan/10",
     border: "border-accent-cyan/30",
-    description: "Searches and filters job postings from multiple sources with intelligent ranking",
-    tools: ["search_jobs", "filter_jobs", "get_job_details"],
+    description: "Asks Claude for job listings, market trends and salary estimates. No job board is queried",
+    tools: ["search_jobs", "analyze_market_trends", "get_salary_data"],
     transport: "stdio",
   },
   {
@@ -74,19 +73,19 @@ const MCP_SERVERS = [
     bg: "bg-accent-orange/10",
     border: "border-accent-orange/30",
     description: "Generates interview questions, provides STAR method coaching, evaluates answers",
-    tools: ["generate_questions", "evaluate_answer", "provide_feedback"],
+    tools: ["generate_questions", "evaluate_answer", "suggest_improvements"],
     transport: "stdio",
   },
 ];
 
 const PIPELINE_STEPS = [
-  { label: "User Input", icon: Radio, color: "text-accent-blue", desc: "User provides career goals, uploads resume, or asks questions" },
-  { label: "Orchestrator", icon: Zap, color: "text-accent-red", desc: "LangGraph state graph routes to appropriate agents via conditional edges" },
-  { label: "Profile Analysis", icon: Brain, color: "text-accent-purple", desc: "Resume Parser MCP extracts structured profile data" },
-  { label: "Job Search", icon: Search, color: "text-accent-cyan", desc: "Job Search MCP finds relevant opportunities" },
-  { label: "Match Scoring", icon: Target, color: "text-accent-green", desc: "Match Scorer MCP calculates fit across 4 dimensions" },
-  { label: "Resume Tailoring", icon: FileText, color: "text-accent-blue", desc: "Resume Tailor MCP optimizes for target role" },
-  { label: "Interview Prep", icon: MessageSquare, color: "text-accent-orange", desc: "Interview Coach MCP generates personalized prep" },
+  { label: "User Input", icon: Radio, color: "text-accent-blue", desc: "A chat message is sent to POST /api/orchestrate" },
+  { label: "Orchestrator", icon: Zap, color: "text-accent-red", desc: "The API route runs five Ollama calls in a fixed order" },
+  { label: "Profile Analysis", icon: Brain, color: "text-accent-purple", desc: "Summarizes skills, strengths and growth areas" },
+  { label: "Job Search", icon: Search, color: "text-accent-cyan", desc: "The model suggests listings; no job board is queried" },
+  { label: "Match Scoring", icon: Target, color: "text-accent-green", desc: "The model scores fit across 4 dimensions" },
+  { label: "Resume Tailoring", icon: FileText, color: "text-accent-blue", desc: "Suggests resume changes for a target role" },
+  { label: "Interview Prep", icon: MessageSquare, color: "text-accent-orange", desc: "Generates interview questions and tips" },
 ];
 
 const INFRA_FEATURES = [
@@ -96,11 +95,11 @@ const INFRA_FEATURES = [
     color: "text-accent-blue",
     bg: "bg-accent-blue/10",
     items: [
-      "Each agent is a standalone MCP server",
+      "Five agent servers plus a project-tools server",
       "Communicates over stdio transport",
       "Tools registered via ListTools/CallTool schemas",
       "Input validation with Zod schemas",
-      "BaseMcpAgent abstract class for common patterns",
+      "Agent servers call the Anthropic API; the web app does not use them",
     ],
   },
   {
@@ -109,11 +108,10 @@ const INFRA_FEATURES = [
     color: "text-accent-green",
     bg: "bg-accent-green/10",
     items: [
-      "OpenTelemetry tracing across all agents",
-      "Metrics: llm.requests, llm.tokens, llm.cost",
-      "Histograms: llm.latency, agent.tool.latency",
+      "OpenTelemetry spans around the LangGraph agent nodes",
+      "llm.* and agent.tool.* metric instruments are defined, not yet recorded",
       "Structured logging with pino",
-      "Agent metrics stored in Supabase",
+      "Used by the graph and eval packages, not the web app",
     ],
   },
   {
@@ -125,7 +123,7 @@ const INFRA_FEATURES = [
       "JSON fixtures for test cases",
       "5 scorer types: llm-judge, heuristic, exact-match, regex, schema-validation",
       "Pass threshold: 70% by default",
-      "CLI reporter with detailed output",
+      "npm run eval calls the Anthropic API (needs a key)",
       "Results stored as JSON in eval-results/",
     ],
   },
@@ -135,11 +133,10 @@ const INFRA_FEATURES = [
     color: "text-accent-orange",
     bg: "bg-accent-orange/10",
     items: [
-      "Supabase with pgvector for semantic search",
-      "vector(1536) columns on profiles & jobs",
-      "Row Level Security on all tables",
-      "Unique constraint on (profile_id, job_id)",
-      "Agent metrics table for performance tracking",
+      "The web app stores data in the browser's localStorage",
+      "A Supabase SQL migration and client stub exist but are not connected",
+      "The schema has vector(1536) columns; no embeddings are generated",
+      "The schema enables Row Level Security",
     ],
   },
 ];
@@ -168,7 +165,7 @@ export default function ArchitecturePage() {
       <section>
         <SectionHeader
           title="System Overview"
-          subtitle="How data flows through the multi-agent pipeline"
+          subtitle="The web app pipeline. The MCP servers and LangGraph graph below are separate from it"
         />
         <div className="overflow-x-auto rounded-xl border border-border-primary bg-bg-card p-6">
           <div className="flex items-center gap-3 min-w-[800px]">
@@ -196,7 +193,7 @@ export default function ArchitecturePage() {
       <section>
         <SectionHeader
           title="MCP Servers"
-          subtitle="Each agent runs as an independent Model Context Protocol server"
+          subtitle="Separate stdio servers for MCP clients. They call Claude and need ANTHROPIC_API_KEY"
         />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {MCP_SERVERS.map((server) => (
@@ -244,7 +241,7 @@ export default function ArchitecturePage() {
       <section>
         <SectionHeader
           title="LangGraph Orchestrator"
-          subtitle="State graph with conditional routing between agents"
+          subtitle="A separate package with conditional routing between agents. The web app does not call it"
         />
         <div className="rounded-xl border border-border-primary bg-bg-card p-6">
           <div className="grid gap-6 lg:grid-cols-2">
@@ -259,9 +256,9 @@ export default function ArchitecturePage() {
                     State Graph Design
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-                    Built with LangGraph&apos;s Annotation.Root with typed reducers. Nodes
-                    are agent functions, edges are conditional routing functions. The
-                    router examines state.currentAgent to dispatch to the correct node.
+                    Built with LangGraph&apos;s Annotation.Root with typed reducers. A
+                    router node asks the model which agent runs next, and a
+                    conditional edge dispatches on state.currentAgent.
                   </p>
                 </div>
               </div>
@@ -274,9 +271,9 @@ export default function ArchitecturePage() {
                     SSE Streaming
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-                    Real-time event streaming via Server-Sent Events.
-                    createSSEStream() returns a ReadableStream with push/close controls.
-                    Events follow the agent:type naming pattern.
+                    The web app&apos;s API route streams events named agent:type. The
+                    orchestrator package also has a createSSEStream() helper with
+                    push and close controls.
                   </p>
                 </div>
               </div>
@@ -289,9 +286,9 @@ export default function ArchitecturePage() {
                     Human-in-the-Loop
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-                    Supports approval workflows via humanApprovalNeeded and
-                    humanApprovalResponse state fields. Critical decisions can
-                    be routed to the user before proceeding.
+                    When the router asks for approval the graph pauses with
+                    interrupt() and resumes with Command(&#123; resume &#125;). The
+                    web app has no approval step.
                   </p>
                 </div>
               </div>
@@ -304,8 +301,9 @@ export default function ArchitecturePage() {
                     Local LLM Support
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-                    Ollama integration with qwen2.5-coder:14b model for local
-                    inference. Falls back to demo simulation when API is unavailable.
+                    The web app, and the graph by default, call Ollama
+                    (qwen2.5-coder:14b). The web app switches to a demo simulation
+                    when the request to its API fails.
                   </p>
                 </div>
               </div>
@@ -316,17 +314,16 @@ export default function ArchitecturePage() {
               <div className="space-y-3 w-full max-w-[240px]">
                 {[
                   { label: "Router Node", color: "border-accent-red/50 text-accent-red", icon: Zap },
+                  { label: "Approval Pause (optional)", color: "border-accent-green/50 text-accent-green", icon: Shield },
                   { label: "Agent Node", color: "border-accent-blue/50 text-accent-blue", icon: Brain },
-                  { label: "Tool Execution", color: "border-accent-green/50 text-accent-green", icon: Layers },
                   { label: "State Update", color: "border-accent-purple/50 text-accent-purple", icon: Activity },
-                  { label: "SSE Push", color: "border-accent-cyan/50 text-accent-cyan", icon: Radio },
                 ].map((node, index) => (
                   <div key={node.label}>
                     <div className={`flex items-center gap-3 rounded-lg border ${node.color.split(" ")[0]} bg-bg-card px-4 py-2.5`}>
                       <node.icon className={`h-4 w-4 ${node.color.split(" ")[1]}`} />
                       <span className="text-xs font-medium text-text-primary">{node.label}</span>
                     </div>
-                    {index < 4 && (
+                    {index < 3 && (
                       <div className="flex justify-center py-1">
                         <ArrowDown className="h-3.5 w-3.5 text-border-secondary" />
                       </div>
@@ -379,7 +376,7 @@ export default function ArchitecturePage() {
       <section>
         <SectionHeader
           title="Monorepo Structure"
-          subtitle="11 packages organized in a Turborepo monorepo"
+          subtitle="11 workspace packages in a Turborepo monorepo, plus SQL migrations"
         />
         <div className="rounded-xl border border-border-primary bg-bg-card p-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -387,13 +384,14 @@ export default function ArchitecturePage() {
               { name: "@agenthire/shared", desc: "Types, Zod schemas, LLM client, BaseMcpAgent", color: "text-accent-blue" },
               { name: "@agenthire/observability", desc: "OpenTelemetry tracing, metrics, pino logging", color: "text-accent-green" },
               { name: "@agenthire/orchestrator", desc: "LangGraph state graph, routing, SSE streaming", color: "text-accent-red" },
-              { name: "@agenthire/evals", desc: "Eval runner, scorers, fixtures, CLI reporter", color: "text-accent-purple" },
+              { name: "@agenthire/evals", desc: "Eval runner CLI, scorers, fixtures, reporter", color: "text-accent-purple" },
               { name: "mcp/resume-parser", desc: "Parse resumes into structured profiles", color: "text-accent-purple" },
               { name: "mcp/job-search", desc: "Search and filter job postings", color: "text-accent-cyan" },
               { name: "mcp/match-scorer", desc: "Score profile-job matches, identify gaps", color: "text-accent-green" },
               { name: "mcp/resume-tailor", desc: "Tailor resumes for specific jobs", color: "text-accent-blue" },
               { name: "mcp/interview-coach", desc: "Generate questions, evaluate answers", color: "text-accent-orange" },
-              { name: "apps/web", desc: "Next.js 15 frontend with Tailwind CSS 4", color: "text-accent-blue" },
+              { name: "mcp/project-tools", desc: "Read-only project information tools", color: "text-accent-red" },
+              { name: "apps/web", desc: "Next.js 16 frontend with Tailwind CSS 4", color: "text-accent-blue" },
               { name: "supabase/migrations", desc: "SQL migrations for all database tables", color: "text-accent-orange" },
             ].map((pkg) => (
               <div
@@ -418,20 +416,17 @@ export default function ArchitecturePage() {
         />
         <div className="flex flex-wrap gap-2">
           {[
-            "Next.js 15",
+            "Next.js 16",
             "TypeScript (Strict)",
             "Tailwind CSS 4",
             "Zustand",
             "LangGraph",
             "MCP SDK",
             "Ollama",
-            "Supabase",
-            "pgvector",
             "OpenTelemetry",
             "Pino",
             "Zod",
             "Vitest",
-            "Playwright",
             "Turborepo",
             "React Flow",
             "SSE",
