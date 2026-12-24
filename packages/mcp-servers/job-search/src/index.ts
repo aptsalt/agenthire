@@ -2,6 +2,7 @@
 
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import {
   type Job,
@@ -273,15 +274,12 @@ function createServer(): Server {
     },
   );
 
-  server.setRequestHandler("tools/list", async () => {
+  server.setRequestHandler(ListToolsRequestSchema, async () => {
     return { tools: TOOL_DEFINITIONS };
   });
 
-  server.setRequestHandler("tools/call", async (request) => {
-    const { name, arguments: args } = request.params as {
-      name: string;
-      arguments?: Record<string, unknown>;
-    };
+  server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    const { name, arguments: args } = request.params;
 
     try {
       switch (name) {

@@ -11,10 +11,6 @@ import {
   type MatchScore,
   type MatchRanking,
   type SkillGap,
-  type Profile,
-  type Job,
-  MatchScoreSchema,
-  SkillGapSchema,
   callAnthropicAPI,
 } from "@agenthire/shared";
 
