@@ -17,13 +17,15 @@ Content-Type: application/json
 
 ```json
 {
-  "message": "Analyze my profile and find matching senior engineer roles"
+  "message": "Analyze my profile and find matching senior engineer roles",
+  "profile": { "name": "Alex Chen", "title": "Software Engineer", "skills": [{ "name": "TypeScript", "level": "expert" }] }
 }
 ```
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `message` | `string` | Yes | User's natural language query |
+| `profile` | `object` | No | Stored profile. Name, title, summary, skills, experience and education go into the profile analyst's prompt; contact details do not |
 
 ### Response
 

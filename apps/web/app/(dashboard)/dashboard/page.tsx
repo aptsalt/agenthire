@@ -123,11 +123,16 @@ function AgentStatusCard({
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { agentStatuses, events, initializeMockData } = useAppStore();
+  const { agentStatuses, events, initializeMockData, jobs, matches, interviewTopics } =
+    useAppStore();
 
   useEffect(() => {
     initializeMockData();
   }, [initializeMockData]);
+
+  const avgMatch = matches.length
+    ? `${Math.round(matches.reduce((sum, m) => sum + m.overallScore, 0) / matches.length)}%`
+    : "--";
 
   const recentEvents = events.slice(-5).reverse();
   const agentEntries = Object.entries(agentStatuses) as [AgentName, AgentStatus][];
@@ -150,8 +155,8 @@ export default function DashboardPage() {
               <Users className="h-5 w-5 text-accent-blue" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-text-primary">6</p>
-              <p className="text-xs text-text-muted">Active Agents</p>
+              <p className="text-2xl font-bold text-text-primary">5</p>
+              <p className="text-xs text-text-muted">Pipeline Agents</p>
             </div>
           </div>
         </div>
@@ -161,8 +166,8 @@ export default function DashboardPage() {
               <Target className="h-5 w-5 text-accent-green" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-text-primary">24</p>
-              <p className="text-xs text-text-muted">Jobs Matched</p>
+              <p className="text-2xl font-bold text-text-primary">{jobs.length}</p>
+              <p className="text-xs text-text-muted">Jobs Suggested</p>
             </div>
           </div>
         </div>
@@ -172,7 +177,7 @@ export default function DashboardPage() {
               <TrendingUp className="h-5 w-5 text-accent-purple" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-text-primary">87%</p>
+              <p className="text-2xl font-bold text-text-primary">{avgMatch}</p>
               <p className="text-xs text-text-muted">Avg Match Score</p>
             </div>
           </div>
@@ -180,11 +185,11 @@ export default function DashboardPage() {
         <div className="rounded-xl border border-border-primary bg-bg-card p-4">
           <div className="flex items-center gap-3">
             <div className="rounded-lg bg-accent-orange/10 p-2">
-              <Clock className="h-5 w-5 text-accent-orange" />
+              <MessageSquare className="h-5 w-5 text-accent-orange" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-text-primary">1.2s</p>
-              <p className="text-xs text-text-muted">Avg Response</p>
+              <p className="text-2xl font-bold text-text-primary">{interviewTopics.length}</p>
+              <p className="text-xs text-text-muted">Interview Topics</p>
             </div>
           </div>
         </div>

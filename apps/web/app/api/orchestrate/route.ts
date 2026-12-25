@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { AgentEvent, AgentName } from "@agenthire/shared";
+import { buildProfileAnalystMessage, extractJSON } from "@/lib/pipeline";
 
 export const runtime = "nodejs";
 
@@ -16,32 +17,8 @@ interface AgentStep {
 
 interface AgentContext {
   userMessage: string;
+  profile: unknown;
   previousResponses: Record<string, string>;
-}
-
-function extractJSON(text: string): Record<string, unknown> | null {
-  // Try ```json fences first
-  const fenceMatch = /```json\s*([\s\S]*?)\s*```/.exec(text);
-  if (fenceMatch?.[1]) {
-    try {
-      return JSON.parse(fenceMatch[1]) as Record<string, unknown>;
-    } catch {
-      // fall through
-    }
-  }
-
-  // Try outermost { ... }
-  const firstBrace = text.indexOf("{");
-  const lastBrace = text.lastIndexOf("}");
-  if (firstBrace !== -1 && lastBrace > firstBrace) {
-    try {
-      return JSON.parse(text.slice(firstBrace, lastBrace + 1)) as Record<string, unknown>;
-    } catch {
-      // fall through
-    }
-  }
-
-  return null;
 }
 
 const AGENT_PIPELINE: AgentStep[] = [
@@ -50,7 +27,7 @@ const AGENT_PIPELINE: AgentStep[] = [
     systemPrompt: `You are the Profile Analyst agent for AgentHire. Analyze career profiles and extract key information.
 Identify skills, strengths, experience level, and areas for growth. Be specific and actionable.
 Keep your response concise (2-3 paragraphs).`,
-    buildUserMessage: (ctx) => ctx.userMessage,
+    buildUserMessage: (ctx) => buildProfileAnalystMessage(ctx.userMessage, ctx.profile),
   },
   {
     agentName: "market-researcher",
@@ -260,7 +237,7 @@ function pushEvent(
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as { message?: string };
+    const body = (await request.json()) as { message?: string; profile?: unknown };
     const message = body.message;
 
     if (!message || typeof message !== "string") {
@@ -276,6 +253,7 @@ export async function POST(request: NextRequest) {
       async start(controller) {
         const context: AgentContext = {
           userMessage: message,
+          profile: body.profile,
           previousResponses: {},
         };
 
