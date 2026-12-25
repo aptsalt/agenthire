@@ -1,3 +1,4 @@
+import type { AgentEvent } from "@agenthire/shared";
 import { z } from "zod";
 
 // Lenient on purpose: profiles typed into the form or parsed from a resume can
@@ -59,4 +60,18 @@ export function extractJSON(output: string): Record<string, unknown> | null {
   const first = output.indexOf("{");
   const last = output.lastIndexOf("}");
   return first !== -1 && last > first ? parseObject(output.slice(first, last + 1)) : null;
+}
+
+export type StreamPayload =
+  | { kind: "event"; event: AgentEvent }
+  | { kind: "error"; message: string };
+
+/** Classify one SSE `data:` payload: an agent event, or the pipeline-level `{ error }`. */
+export function parseStreamPayload(data: string): StreamPayload | null {
+  const value = parseObject(data);
+  if (!value) return null;
+  if (typeof value["agentName"] === "string") {
+    return { kind: "event", event: value as unknown as AgentEvent };
+  }
+  return typeof value["error"] === "string" ? { kind: "error", message: value["error"] } : null;
 }

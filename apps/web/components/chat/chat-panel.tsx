@@ -20,6 +20,7 @@ import {
 import { useAppStore } from "@/lib/store";
 import type { ChatMessage } from "@/lib/store";
 import { runDemoSimulation } from "@/lib/demo-simulation";
+import { parseStreamPayload } from "@/lib/pipeline";
 import type { AgentEvent, AgentName, AgentStatus, Job, MatchScore } from "@agenthire/shared";
 
 const AGENT_PAGE_LINKS: Partial<
@@ -363,37 +364,34 @@ export function ChatPanel() {
           const dataStr = line.slice(5).trim();
           if (!dataStr || dataStr === "[DONE]") continue;
 
-          try {
-            const agentEvent = JSON.parse(dataStr) as AgentEvent;
-            addEvent(agentEvent);
+          const payload = parseStreamPayload(dataStr);
+          if (!payload) continue;
+          if (payload.kind === "error") {
+            setError(payload.message);
+            continue;
+          }
 
-            if (agentEvent.type === "status-change" && agentEvent.metadata) {
-              const newStatus = agentEvent.metadata["status"];
-              if (typeof newStatus === "string") {
-                setAgentStatus(
-                  agentEvent.agentName,
-                  newStatus as AgentStatus,
-                );
-              }
+          const agentEvent = payload.event;
+          addEvent(agentEvent);
+
+          if (agentEvent.type === "status-change" && agentEvent.metadata) {
+            const newStatus = agentEvent.metadata["status"];
+            if (typeof newStatus === "string") {
+              setAgentStatus(agentEvent.agentName, newStatus as AgentStatus);
             }
+          }
 
-            if (
-              agentEvent.type === "message" ||
-              agentEvent.type === "thought"
-            ) {
-              setIsThinking(false);
-              const chatMsg = buildChatMessage(agentEvent);
-              addChatMessage(sessionId, chatMsg);
+          if (agentEvent.type === "message" || agentEvent.type === "thought") {
+            setIsThinking(false);
+            const chatMsg = buildChatMessage(agentEvent);
+            addChatMessage(sessionId, chatMsg);
 
-              if (agentEvent.type === "message" && agentEvent.metadata) {
-                processStructuredData(
-                  agentEvent.agentName,
-                  agentEvent.metadata as Record<string, unknown>,
-                );
-              }
+            if (agentEvent.type === "message" && agentEvent.metadata) {
+              processStructuredData(
+                agentEvent.agentName,
+                agentEvent.metadata as Record<string, unknown>,
+              );
             }
-          } catch {
-            // Skip malformed JSON lines
           }
         }
       }
@@ -679,9 +677,9 @@ export function ChatPanel() {
 
       {/* Error banner */}
       {error && (
-        <div className="mx-4 mb-2 flex items-center gap-2 rounded-lg bg-accent-red/10 px-3 py-2 text-xs text-accent-red">
+        <div role="alert" className="mx-4 mb-2 flex items-center gap-2 rounded-lg bg-accent-red/10 px-3 py-2 text-xs text-accent-red">
           <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">{error}</span>
+          <span className="min-w-0 break-words">{error}</span>
           <button
             onClick={() => setError(null)}
             className="ml-auto shrink-0 text-accent-red/70 transition-colors hover:text-accent-red"
@@ -702,6 +700,7 @@ export function ChatPanel() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask your agents..."
+            aria-label="Message your agents"
             disabled={isStreaming}
             className="flex-1 rounded-lg border border-border-primary bg-bg-tertiary px-3 py-2 text-sm text-text-primary placeholder-text-muted outline-none transition-colors duration-200 focus:border-accent-blue focus:ring-1 focus:ring-accent-blue/20 disabled:opacity-50"
           />
@@ -711,12 +710,14 @@ export function ChatPanel() {
               onClick={handleCancel}
               className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-red/10 text-accent-red transition-colors duration-200 hover:bg-accent-red/20"
               title="Stop"
+              aria-label="Stop"
             >
               <Square className="h-4 w-4" />
             </button>
           ) : (
             <button
               type="submit"
+              aria-label="Send message"
               disabled={!input.trim()}
               className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-blue text-white transition-all duration-200 hover:bg-accent-blue-hover disabled:opacity-30 disabled:bg-accent-blue/10 disabled:text-accent-blue"
             >

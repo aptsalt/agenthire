@@ -64,8 +64,10 @@ If the pipeline fails mid-stream, an error event is sent before closing:
 
 ```
 event: error
-data: {"error":"Ollama error 503: service unavailable"}
+data: {"error":"Cannot reach Ollama at http://localhost:11434. Start it with \"ollama serve\" and try again."}
 ```
+
+Before it, `agent:status-change` events with `metadata.status` set to `error` are sent for the agent that was running and for the orchestrator.
 
 ---
 
@@ -84,7 +86,7 @@ data: {"error":"Ollama error 503: service unavailable"}
 
 ## AgentEvent Schema
 
-Every SSE `data` payload is a JSON `AgentEvent`:
+Every `agent:*` event carries a JSON `AgentEvent` (`done` and `error` do not):
 
 ```typescript
 interface AgentEvent {
