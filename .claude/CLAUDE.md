@@ -2,7 +2,7 @@
 
 ## Project Description
 
-AgentHire is a multi-agent job orchestration platform that automates the job search lifecycle. It uses specialized AI agents (profile analysis, job search, match scoring, resume tailoring, interview coaching) coordinated by an orchestrator, with each agent exposed as an MCP server. Real-time streaming is provided via SSE. Local LLM inference with Ollama. The frontend persists chat history and pipeline data (jobs, matches, interview topics) to localStorage via Zustand persist middleware. Three agents return structured JSON that auto-populates the Jobs, Matches, and Interview Prep pages.
+AgentHire is a multi-agent app for job search tasks. It uses specialized AI agents (profile analysis, job search, match scoring, resume tailoring, interview coaching) run by the web app as five Ollama calls in a fixed order and streamed over SSE. A separate LangGraph graph and a set of MCP servers cover the same roles but are not wired into the app; the MCP servers call the Anthropic API. The frontend persists chat history and pipeline data (jobs, matches, interview topics) to localStorage via Zustand persist middleware. Three agents return structured JSON that auto-populates the Jobs, Matches, and Interview Prep pages.
 
 ## Monorepo Structure
 
@@ -70,7 +70,7 @@ npm run build          # Build all packages (turbo, respects dependency order)
 npm run test           # Run vitest across all packages
 npm run type-check     # TypeScript strict mode check
 npm run lint           # Lint all packages
-npm run eval           # Run eval suites (tsx packages/evals/src/runner.ts)
+npm run eval           # Run eval suites against Claude (packages/evals/src/cli.ts, billed)
 npm run eval:report    # Display eval results from eval-results/ directory
 ```
 
@@ -148,7 +148,7 @@ npx turbo type-check --filter=@agenthire/evals
 ### Observability
 - OpenTelemetry counters: `llm.requests`, `llm.tokens`, `llm.cost`, `llm.cache.hits`
 - OpenTelemetry histograms: `llm.latency`, `agent.tool.latency`
-- Metrics stored in Supabase `agent_metrics` table
+- Metrics are defined but nothing records them yet; the Supabase `agent_metrics` table is not connected
 - Structured logging via pino with agent-scoped loggers
 
 ## Coding Conventions

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_PROFILE } from "@agenthire/shared";
-import { buildProfileAnalystMessage, extractJSON, formatProfile } from "./pipeline.js";
+import {
+  buildProfileAnalystMessage,
+  extractJSON,
+  formatProfile,
+  parseStreamPayload,
+} from "./pipeline.js";
 
 describe("extractJSON", () => {
   it("reads a fenced block surrounded by prose", () => {
@@ -42,5 +47,23 @@ describe("profile prompt", () => {
   it("sends only the message when there is no profile", () => {
     expect(buildProfileAnalystMessage("Hello", null)).toBe("Hello");
     expect(buildProfileAnalystMessage("Hello", undefined)).toBe("Hello");
+  });
+});
+
+describe("parseStreamPayload", () => {
+  it("keeps a pipeline error apart from agent events", () => {
+    expect(parseStreamPayload('{"error":"Ollama is down"}')).toEqual({
+      kind: "error",
+      message: "Ollama is down",
+    });
+    expect(parseStreamPayload('{"agentName":"orchestrator","type":"message"}')).toMatchObject({
+      kind: "event",
+      event: { agentName: "orchestrator" },
+    });
+  });
+
+  it("ignores malformed and unknown payloads", () => {
+    expect(parseStreamPayload('{"agentName":')).toBeNull();
+    expect(parseStreamPayload('{"id":"x"}')).toBeNull();
   });
 });

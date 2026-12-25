@@ -164,7 +164,7 @@ async function callOllama(
   userMessage: string,
   maxTokens = 1024,
 ): Promise<{ content: string; stats: InferenceStats }> {
-  const response = await fetch(`${OLLAMA_BASE_URL}/api/chat`, {
+  const request = {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -179,7 +179,16 @@ async function callOllama(
         num_predict: maxTokens,
       },
     }),
-  });
+  };
+
+  let response: Response;
+  try {
+    response = await fetch(`${OLLAMA_BASE_URL}/api/chat`, request);
+  } catch {
+    throw new Error(
+      `Cannot reach Ollama at ${OLLAMA_BASE_URL}. Start it with "ollama serve" and try again.`,
+    );
+  }
 
   if (!response.ok) {
     throw new Error(`Ollama error ${response.status}: ${await response.text()}`);
@@ -256,6 +265,7 @@ export async function POST(request: NextRequest) {
           profile: body.profile,
           previousResponses: {},
         };
+        let activeAgent: AgentName | null = null;
 
         try {
           // Orchestrator starts
@@ -290,6 +300,7 @@ export async function POST(request: NextRequest) {
 
           for (const step of AGENT_PIPELINE) {
             // Agent starts thinking
+            activeAgent = step.agentName;
             pushEvent(
               controller,
               encoder,
@@ -396,6 +407,15 @@ export async function POST(request: NextRequest) {
         } catch (err) {
           const errorMessage =
             err instanceof Error ? err.message : "Pipeline execution failed";
+          if (activeAgent) {
+            pushEvent(
+              controller,
+              encoder,
+              makeEvent(activeAgent, "status-change", `${activeAgent} failed`, {
+                status: "error",
+              }),
+            );
+          }
           pushEvent(
             controller,
             encoder,
