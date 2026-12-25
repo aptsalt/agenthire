@@ -9,7 +9,7 @@ AgentHire is a multi-agent job orchestration platform that automates the job sea
 ```
 agenthire/
   apps/
-    web/                   # Next.js 15 frontend (App Router, Turbopack)
+    web/                   # Next.js 16 frontend (App Router, Turbopack)
       app/
         layout.tsx         # Root layout (Inter font, dark theme)
         globals.css        # Design tokens (@theme), animations, React Flow overrides
