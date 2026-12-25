@@ -4,6 +4,7 @@ import {
   buildProfileAnalystMessage,
   extractJSON,
   formatProfile,
+  objectItems,
   parseStreamPayload,
 } from "./pipeline.js";
 
@@ -65,5 +66,19 @@ describe("parseStreamPayload", () => {
   it("ignores malformed and unknown payloads", () => {
     expect(parseStreamPayload('{"agentName":')).toBeNull();
     expect(parseStreamPayload('{"id":"x"}')).toBeNull();
+  });
+});
+
+describe("objectItems", () => {
+  it("drops null and non-object entries a model put in a list of records", () => {
+    const parsed = extractJSON('{"jobs":[{"title":"A"},null,"Staff Engineer",[1],{"title":"B"}]}');
+    const jobs = objectItems(parsed?.["jobs"]);
+
+    expect(jobs.map((job) => String(job["title"]))).toEqual(["A", "B"]);
+  });
+
+  it("reads anything that is not a list as empty", () => {
+    expect(objectItems(undefined)).toEqual([]);
+    expect(objectItems({ title: "A" })).toEqual([]);
   });
 });

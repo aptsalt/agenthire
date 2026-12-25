@@ -100,4 +100,14 @@ describe("POST /api/orchestrate", () => {
   it("rejects a request without a message", async () => {
     expect((await post({})).status).toBe(400);
   });
+
+  it("answers 400, not 500, when the body is not a JSON object", async () => {
+    expect((await post(null)).status).toBe(400);
+    expect((await post("Find roles")).status).toBe(400);
+    const malformed = new NextRequest("http://localhost/api/orchestrate", {
+      method: "POST",
+      body: "{not json",
+    });
+    expect((await POST(malformed)).status).toBe(400);
+  });
 });

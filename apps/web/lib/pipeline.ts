@@ -62,6 +62,18 @@ export function extractJSON(output: string): Record<string, unknown> | null {
   return first !== -1 && last > first ? parseObject(output.slice(first, last + 1)) : null;
 }
 
+/**
+ * The object entries of a model-supplied list. Models sometimes put `null` or a bare string in
+ * a list of records; reading a field off those would throw, so they are dropped.
+ */
+export function objectItems(value: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (item): item is Record<string, unknown> =>
+      typeof item === "object" && item !== null && !Array.isArray(item),
+  );
+}
+
 export type StreamPayload =
   | { kind: "event"; event: AgentEvent }
   | { kind: "error"; message: string };
