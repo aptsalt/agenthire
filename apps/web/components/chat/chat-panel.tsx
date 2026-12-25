@@ -427,7 +427,10 @@ export function ChatPanel() {
       const response = await fetch("/api/orchestrate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: trimmedInput }),
+        body: JSON.stringify({
+          message: trimmedInput,
+          profile: useAppStore.getState().profile,
+        }),
         signal: abortControllerRef.current.signal,
       });
 
