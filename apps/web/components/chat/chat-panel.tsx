@@ -20,7 +20,7 @@ import {
 import { useAppStore } from "@/lib/store";
 import type { ChatMessage } from "@/lib/store";
 import { runDemoSimulation } from "@/lib/demo-simulation";
-import { parseStreamPayload } from "@/lib/pipeline";
+import { objectItems, parseStreamPayload } from "@/lib/pipeline";
 import type { AgentEvent, AgentName, AgentStatus, Job, MatchScore } from "@agenthire/shared";
 
 const AGENT_PAGE_LINKS: Partial<
@@ -155,7 +155,7 @@ function processStructuredData(
   if (!structuredData) return;
 
   if (agentName === "market-researcher" && Array.isArray(structuredData["jobs"])) {
-    const rawJobs = structuredData["jobs"] as Record<string, unknown>[];
+    const rawJobs = objectItems(structuredData["jobs"]);
     const jobs: Job[] = rawJobs.map((j) => ({
       id: crypto.randomUUID(),
       title: String(j["title"] ?? "Untitled"),
@@ -189,7 +189,7 @@ function processStructuredData(
   }
 
   if (agentName === "match-scorer" && Array.isArray(structuredData["matches"])) {
-    const rawMatches = structuredData["matches"] as Record<string, unknown>[];
+    const rawMatches = objectItems(structuredData["matches"]);
     const currentJobs = useAppStore.getState().jobs;
 
     const matchScores: MatchScore[] = rawMatches.map((m) => {
@@ -222,18 +222,16 @@ function processStructuredData(
   }
 
   if (agentName === "interview-coach" && Array.isArray(structuredData["topics"])) {
-    const rawTopics = structuredData["topics"] as Record<string, unknown>[];
+    const rawTopics = objectItems(structuredData["topics"]);
     const topics = rawTopics.map((t) => ({
       id: crypto.randomUUID(),
       title: String(t["title"] ?? "Untitled Topic"),
       category: String(t["category"] ?? "technical"),
       difficulty: String(t["difficulty"] ?? "medium"),
-      questions: Array.isArray(t["questions"])
-        ? (t["questions"] as { question: string; tip: string }[]).map((q) => ({
-            question: String(q.question ?? ""),
-            tip: String(q.tip ?? ""),
-          }))
-        : [],
+      questions: objectItems(t["questions"]).map((q) => ({
+        question: String(q["question"] ?? ""),
+        tip: String(q["tip"] ?? ""),
+      })),
     }));
     store.setInterviewTopics(topics);
   }

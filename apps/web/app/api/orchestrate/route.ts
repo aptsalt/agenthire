@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { AgentEvent, AgentName } from "@agenthire/shared";
+import { z } from "zod";
 import { buildProfileAnalystMessage, extractJSON } from "@/lib/pipeline";
 
 export const runtime = "nodejs";
@@ -244,12 +245,20 @@ function pushEvent(
   controller.enqueue(encoder.encode(sseStr));
 }
 
+const RequestBodySchema = z.object({ message: z.string().optional(), profile: z.unknown().optional() });
+
+/** Anything that is not a JSON object with a string message reads as "no message". */
+function parseRequestBody(input: unknown): { message?: string; profile?: unknown } {
+  const parsed = RequestBodySchema.safeParse(input);
+  return parsed.success ? parsed.data : {};
+}
+
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as { message?: string; profile?: unknown };
+    const body = parseRequestBody(await request.json().catch(() => null));
     const message = body.message;
 
-    if (!message || typeof message !== "string") {
+    if (!message) {
       return NextResponse.json(
         { error: "Message is required" },
         { status: 400 },
