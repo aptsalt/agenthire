@@ -2,7 +2,7 @@
 
 ## The two-minute version
 
-AgentHire is a job-search assistant: you type a request in a chat, and five agents (profile analyst, market researcher, match scorer, resume tailor, interview coach) answer in turn. In the web app those five are plain sequential calls to a local Ollama model, streamed to the browser as server-sent events, and three of them return JSON that fills the Jobs, Matches and Interview Prep pages. The repo also holds a LangGraph graph and six MCP servers for the same roles, but the web app calls neither.
+AgentHire is a job-search assistant: you type a request in a chat, and five agents (profile analyst, market researcher, match scorer, resume tailor, interview coach) answer in turn. In the web app those five are plain sequential calls to a local Ollama model, streamed to the browser as server-sent events, and three of them return JSON that fills the Jobs, Matches and Interview Prep pages. The repo also holds a LangGraph graph and five MCP servers for the same roles, plus a sixth MCP server that describes the project itself; the web app calls none of them.
 
 ### Request path (web app)
 
@@ -21,7 +21,7 @@ flowchart TD
     I --> J["Zustand store, persisted to localStorage"]
     J --> K["Jobs, Matches, Interview Prep pages"]
     D -.->|"Ollama down or error"| L["SSE error event:<br/>chat shows the message, agent marked failed"]
-    A -.->|"fetch fails or non-2xx<br/>(the static demo has no API)"| M["demo-simulation.ts<br/>sample events through the same store path"]
+    A -.->|"fetch fails, non-2xx, or the stream drops<br/>(the static demo has no API)"| M["demo-simulation.ts<br/>sample events through the same store path"]
     M --> J
 ```
 
@@ -31,10 +31,10 @@ Each step's reply is one complete Ollama response, so the stream delivers whole 
 
 - `apps/web/app/api/orchestrate/route.ts`: owns the pipeline. The five prompts, their order, what each step is given from earlier steps, the Ollama call and the SSE event stream.
 - `apps/web/lib/pipeline.ts`: owns the pure helpers the route and the chat share: profile-to-prompt formatting (contact details left out), `extractJSON`, and classifying a stream payload as an event or an error.
-- `apps/web/components/chat/chat-panel.tsx`: owns the client side of a run. Sends the request, reads the stream, turns `structuredData` into jobs, matches and interview topics, and falls back to the simulation when the request fails.
+- `apps/web/components/chat/chat-panel.tsx`: owns the client side of a run. Sends the request, reads the stream, turns `structuredData` into jobs, matches and interview topics, and falls back to the simulation when the request fails or the stream drops.
 - `apps/web/lib/store.ts`: owns all client state (Zustand). Chat sessions (capped at 10), jobs, matches, interview topics and the profile are persisted to localStorage; agent statuses and the event log are not.
 - `packages/orchestrator/src/graph.ts` and `nodes.ts`: own the LangGraph version. A router node asks the model which agent runs next, each agent returns to the router, and a human-approval node pauses the run with `interrupt()`.
-- `packages/shared/src/llm-client.ts`: owns `callLLM()`, the one function that talks to either Ollama or the Anthropic API. Used by the graph, the MCP servers and the evals, not by the web route (which has its own Ollama call).
+- `packages/shared/src/llm-client.ts`: owns the shared model calls. The graph and the evals use `callLLM()`, which picks Ollama or the Anthropic API from its config; the five agent MCP servers call `callAnthropicAPI()` directly. The web route uses neither and has its own Ollama call.
 
 ### Design decisions and what each one cost
 
@@ -43,8 +43,8 @@ Each step's reply is one complete Ollama response, so the stream delivers whole 
 - **Whole replies, not token streaming.** Ollama is called with `stream: false`, which makes JSON extraction a single parse of a complete reply. The cost: nothing appears for a step until that step's whole reply is back.
 - **JSON by prompt, extracted leniently.** Three steps are told to reply with JSON; `extractJSON` tries a fenced block, then the outermost braces. No model-side schema enforcement is used. The cost: when the parse fails the raw text goes to the chat and that page is simply not updated, and fields are not validated against the shared Zod schemas (the client fills defaults for missing ones).
 - **Browser localStorage as the only persistence.** No backend state, no accounts, and the static demo works. The cost: data lives in one browser, and the Supabase migration and client in the tree are not connected to anything.
-- **Simulation as the fallback for a failed request, but not for a failed model.** If `/api/orchestrate` cannot be reached or returns a non-2xx status, sample events run through the same store path, labelled "Running in demo mode" in the chat. If the route is up and Ollama is not, the user gets the real error instead. The cost: two event sources to keep in step.
-- **MCP servers as separate stdio processes that call the Anthropic API.** Any MCP client can use them without the web app. The cost: they need `ANTHROPIC_API_KEY`, are billed, and carry their own prompts, separate from the web route's.
+- **Simulation as the fallback for a failed request, but not for a failed model.** If `/api/orchestrate` cannot be reached, returns a non-2xx status or drops mid-stream, sample events run through the same store path, labelled "Running in demo mode" in the chat. If the route is up and Ollama is not, the user gets the real error instead. The cost: two event sources to keep in step, and a connection lost mid-run replaces real results with sample ones.
+- **MCP servers as separate stdio processes.** Any MCP client can use them without the web app. The cost: the five agent servers call the Anthropic API, so they need `ANTHROPIC_API_KEY`, are billed, and carry their own prompts, separate from the web route's.
 
 ### Not built, not measured
 
@@ -53,8 +53,8 @@ Each step's reply is one complete Ollama response, so the stream delivers whole 
 - The LangGraph graph is exercised only by its tests; no app or route invokes it. Its default checkpointer is in memory, so a paused run does not survive a restart.
 - The OpenTelemetry counters and histograms in `packages/observability` are defined but nothing records to them.
 - No eval results are in the repo: `eval-results/` is git-ignored, and `npm run eval` needs an Anthropic key. The eval suites use their own prompts and the Anthropic API, so they do not score the Ollama pipeline the web app runs.
-- No latency, throughput, cost or output-quality numbers have been recorded for the web pipeline. The route reports per-step token counts and tokens per second from Ollama in each event, but nothing stores them.
-- Tests (eight files, no model or key needed) cover the route against a stubbed Ollama, the pipeline helpers, graph routing and approval pause, and the LLM client's default config. There are no browser or end-to-end tests, and no test runs a real model.
+- No latency, throughput, cost or output-quality numbers have been recorded for the web pipeline. The route attaches Ollama's token counts, duration and tokens per second to each agent's message. The chat shows them and they stay in that browser's localStorage with the session, but nothing collects or aggregates them across runs.
+- Tests (eight files, no model or key needed) cover the route against a stubbed Ollama, the pipeline helpers, graph routing and approval pause, the LLM client's default config, the eval CLI, the tracing wrapper, and that two of the six MCP servers start and list their tools. There are no browser or end-to-end tests, and no test runs a real model.
 - No embeddings are generated, although the SQL migration declares pgvector columns.
 
 ---
@@ -114,7 +114,7 @@ Foundation package used by the other packages. Its only runtime dependency is Zo
 | `schemas/profile.ts` | `Profile`, `Skill`, `Experience`, `Education` types |
 | `schemas/job.ts` | `Job` type with full job posting schema |
 | `schemas/match.ts` | `MatchScore`, `SkillGap` types |
-| `llm-client.ts` | `callLLM()`: routes to Ollama or Anthropic (used by the graph, MCP servers and evals) |
+| `llm-client.ts` | `callLLM()`: routes to Ollama or Anthropic (used by the graph and evals); `callAnthropicAPI()`: called directly by the agent MCP servers |
 | `mcp-base.ts` | `BaseMcpAgent` abstract class (the current servers do not extend it) |
 | `demo/sample-data.ts` | `DEMO_PROFILE`, `DEMO_JOBS`, `DEMO_MATCHES` sample data |
 
