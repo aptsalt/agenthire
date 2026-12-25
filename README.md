@@ -43,6 +43,8 @@ Taken from the static demo build, so agent replies, jobs and scores are sample d
 
 ## Architecture
 
+Two-minute version with a diagram, key files and trade-offs: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 The repo holds three separate ways of running the agents. They share types and prompts in spirit, but they are not wired into each other.
 
 ```
